@@ -139,6 +139,16 @@ class ProductORMTests(TestCase):
         )
         self.assertNotIn('Regular Shirt', discounts)
 
+    def test_order_by_annotated_discount_descending(self):
+        products = Product.objects.annotate(
+            discount_amount=discount_expression()
+        ).order_by('-discount_amount')
+
+        self.assertEqual(
+            [product.name for product in products],
+            ['Deep Sale Shirt', 'Sale Shirt', 'Regular Shirt'],
+        )
+
 
 class ProductDetailsViewTests(TestCase):
     def test_details_page_renders(self):
