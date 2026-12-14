@@ -121,11 +121,31 @@
         <aside class="sidebar col-lg-3">
           <div class="sidebar-widgets-wrap">
             <div class="widget widget-filter-links">
+              <h4>Search</h4>
+              <form action="{% url 'shop' %}" method="get">
+                <input
+                  type="search"
+                  name="q"
+                  value="{{ search_query }}"
+                  class="form-control"
+                  placeholder="Search products"
+                />
+                {% if selected_category %}
+                <input type="hidden" name="category_id" value="{{ selected_category.id }}" />
+                {% endif %}
+                {% if selected_brand %}
+                <input type="hidden" name="brand_id" value="{{ selected_brand.id }}" />
+                {% endif %}
+                <input type="hidden" name="sort_by" value="{{ sort_by }}" />
+                <button type="submit" class="btn btn-dark w-100 mt-2">Search</button>
+              </form>
+            </div>
+            <div class="widget widget-filter-links">
               <h4>Select Category</h4>
               <ul class="custom-filter ps-2">
                 {% for category in categories %}
                 <li>
-                    <a href="{% url 'shop' %}?category_id={{ category.id }}&brand_id={% if selected_brand %}{{ selected_brand.id }}{% endif %}&sort_by={{ sort_by }}">
+                    <a href="{% url 'shop' %}?category_id={{ category.id }}&brand_id={% if selected_brand %}{{ selected_brand.id }}{% endif %}&sort_by={{ sort_by }}&q={{ search_query|urlencode }}">
                         {{ category.name }}
                     </a>
                 </li>
@@ -137,7 +157,7 @@
                 <ul class="custom-filter ps-2">
                         {% for brand in brands %}
                         <li>
-                            <a href="{% url 'shop' %}?category_id={% if selected_category %}{{ selected_category.id }}{% endif %}&brand_id={{ brand.id }}&sort_by={{ sort_by }}">
+                            <a href="{% url 'shop' %}?category_id={% if selected_category %}{{ selected_category.id }}{% endif %}&brand_id={{ brand.id }}&sort_by={{ sort_by }}&q={{ search_query|urlencode }}">
                                 {{ brand.name }}
                             </a>
                         </li>
@@ -149,12 +169,12 @@
               <h4>Sort By</h4>
               <ul class="shop-sorting ps-2">
                 <li>
-                    <a href="{% url 'shop' %}?category_id={% if selected_category %}{{ selected_category.id }}{% endif %}&brand_id={% if selected_brand %}{{ selected_brand.id }}{% endif %}&sort_by=price_asc">
+                    <a href="{% url 'shop' %}?category_id={% if selected_category %}{{ selected_category.id }}{% endif %}&brand_id={% if selected_brand %}{{ selected_brand.id }}{% endif %}&sort_by=price_asc&q={{ search_query|urlencode }}">
                         Price: Low to High
                     </a>
                 </li>
                 <li>
-                    <a href="{% url 'shop' %}?category_id={% if selected_category %}{{ selected_category.id }}{% endif %}&brand_id={% if selected_brand %}{{ selected_brand.id }}{% endif %}&sort_by=price_desc">
+                    <a href="{% url 'shop' %}?category_id={% if selected_category %}{{ selected_category.id }}{% endif %}&brand_id={% if selected_brand %}{{ selected_brand.id }}{% endif %}&sort_by=price_desc&q={{ search_query|urlencode }}">
                         Price: High to Low
                     </a>
                 </li>

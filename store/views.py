@@ -1,4 +1,5 @@
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import render, get_object_or_404
 from product.models import Brand, Category, Product
@@ -46,11 +47,19 @@ def shop(request):
 
     selected_category = _get_filter_object(Category, request.GET.get('category_id'))
     selected_brand = _get_filter_object(Brand, request.GET.get('brand_id'))
+    search_query = request.GET.get('q', '').strip()
     sort_by = request.GET.get('sort_by')
     if sort_by not in SORT_OPTIONS:
         sort_by = 'price_asc'
 
     products = Product.objects.all()
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query)
+            | Q(description__icontains=search_query)
+            | Q(category__name__icontains=search_query)
+            | Q(brand__name__icontains=search_query)
+        )
     if selected_category:
         products = products.filter(category=selected_category)
     if selected_brand:
@@ -67,5 +76,6 @@ def shop(request):
         'categories': categories,
         'selected_category': selected_category,
         'selected_brand': selected_brand,
+        'search_query': search_query,
         'sort_by': sort_by,
     })
