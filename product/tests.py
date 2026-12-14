@@ -124,6 +124,21 @@ class ProductORMTests(TestCase):
             },
         )
 
+    def test_filter_by_annotated_discount(self):
+        products = Product.objects.annotate(
+            discount_amount=discount_expression()
+        ).filter(discount_amount__gte=Decimal('5.00'))
+        discounts = {product.name: product.discount_amount for product in products}
+
+        self.assertEqual(
+            discounts,
+            {
+                'Sale Shirt': Decimal('5.00'),
+                'Deep Sale Shirt': Decimal('7.50'),
+            },
+        )
+        self.assertNotIn('Regular Shirt', discounts)
+
 
 class ProductDetailsViewTests(TestCase):
     def test_details_page_renders(self):
