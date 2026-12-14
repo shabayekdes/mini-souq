@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db.models import Case, DecimalField, F, Value, When
 from django.test import TestCase
 from django.urls import reverse
 
@@ -19,6 +20,15 @@ def make_product(name='Shirt', price='10.00', is_sale=False, sale_price='0', cat
         category=category,
         brand=brand,
         image='uploads/product/p.jpg',
+    )
+
+
+def discount_expression():
+    """Return a fresh conditional discount expression for Product queries."""
+    return Case(
+        When(is_sale=True, then=F('price') - F('sale_price')),
+        default=Value(Decimal('0.00')),
+        output_field=DecimalField(max_digits=6, decimal_places=2),
     )
 
 
@@ -50,6 +60,68 @@ class ProductModelTests(TestCase):
         self.assertEqual(
             product.category.get_absolute_url(),
             f"{reverse('shop')}?category_id={product.category.pk}",
+        )
+
+
+class ProductORMTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(
+            name='Clothes',
+            image='uploads/category/c.jpg',
+        )
+        self.brand = Brand.objects.create(
+            name='Acme',
+            logo='uploads/brands/b.jpg',
+        )
+        self.sale = make_product(
+            'Sale Shirt',
+            price='20.00',
+            is_sale=True,
+            sale_price='15.00',
+            category=self.category,
+            brand=self.brand,
+        )
+        self.regular = make_product(
+            'Regular Shirt',
+            price='12.50',
+            category=self.category,
+            brand=self.brand,
+        )
+        self.deep_sale = make_product(
+            'Deep Sale Shirt',
+            price='50.00',
+            is_sale=True,
+            sale_price='42.50',
+            category=self.category,
+            brand=self.brand,
+        )
+
+    def test_active_sale_discount_is_price_minus_sale_price(self):
+        product = Product.objects.annotate(
+            discount_amount=discount_expression()
+        ).get(pk=self.sale.pk)
+        self.assertEqual(product.discount_amount, Decimal('5.00'))
+
+    def test_non_sale_product_has_zero_discount(self):
+        product = Product.objects.annotate(
+            discount_amount=discount_expression()
+        ).get(pk=self.regular.pk)
+        self.assertEqual(product.discount_amount, Decimal('0.00'))
+
+    def test_each_product_receives_its_own_discount(self):
+        discounts = {
+            product.name: product.discount_amount
+            for product in Product.objects.annotate(
+                discount_amount=discount_expression()
+            )
+        }
+        self.assertEqual(
+            discounts,
+            {
+                'Sale Shirt': Decimal('5.00'),
+                'Regular Shirt': Decimal('0.00'),
+                'Deep Sale Shirt': Decimal('7.50'),
+            },
         )
 
 

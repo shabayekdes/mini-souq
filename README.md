@@ -99,11 +99,11 @@ URL map:
 git clone https://github.com/shabayekdes/mini-souq.git
 cd mini-souq
 
-python3 -m venv .venv               # check the version with: python3 --version
+python3 -m venv .venv           # check the version with: python3 --version
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-cp .env.example .env                 # sets DJANGO_DEBUG=1 for local use
+cp .env.example .env                # sets DJANGO_DEBUG=1 for local use
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
