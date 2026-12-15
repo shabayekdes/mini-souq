@@ -229,6 +229,72 @@ class ProductORMTests(TestCase):
         self.assertIsNone(category.avg_price)
         self.assertEqual(category.product_count, 0)
 
+    def test_with_pricing_discount_amount_for_sale_product(self):
+        product = Product.objects.with_pricing().get(pk=self.sale.pk)
+
+        self.assertEqual(product.discount_amount, Decimal('5.00'))
+        self.assertTrue(product.is_discounted)
+
+    def test_with_pricing_discount_percentage_for_sale_product(self):
+        product = Product.objects.with_pricing().get(pk=self.sale.pk)
+
+        self.assertEqual(product.discount_percentage, Decimal('25.00'))
+
+    def test_with_pricing_discount_percentage_for_deep_sale_product(self):
+        product = Product.objects.with_pricing().get(pk=self.deep_sale.pk)
+
+        self.assertEqual(product.discount_percentage, Decimal('15.00'))
+
+    def test_with_pricing_non_sale_product_has_no_discount(self):
+        product = Product.objects.with_pricing().get(pk=self.regular.pk)
+
+        self.assertEqual(product.discount_amount, Decimal('0.00'))
+        self.assertEqual(product.discount_percentage, Decimal('0.00'))
+        self.assertFalse(product.is_discounted)
+
+    def test_with_pricing_invalid_sale_price_has_no_discount(self):
+        invalid = make_product(
+            'Invalid Sale',
+            price='10.00',
+            is_sale=True,
+            sale_price='0',
+            category=self.category,
+            brand=self.brand,
+        )
+        product = Product.objects.with_pricing().get(pk=invalid.pk)
+
+        self.assertEqual(product.discount_amount, Decimal('0.00'))
+        self.assertEqual(product.discount_percentage, Decimal('0.00'))
+        self.assertFalse(product.is_discounted)
+
+    def test_with_pricing_zero_price_does_not_divide_by_zero(self):
+        free = make_product(
+            'Free Item',
+            price='0.00',
+            is_sale=True,
+            sale_price='0',
+            category=self.category,
+            brand=self.brand,
+        )
+        product = Product.objects.with_pricing().get(pk=free.pk)
+
+        self.assertEqual(product.discount_amount, Decimal('0.00'))
+        self.assertEqual(product.discount_percentage, Decimal('0.00'))
+        self.assertFalse(product.is_discounted)
+
+    def test_with_pricing_percentage_rounds_to_two_decimals(self):
+        rounding = make_product(
+            'Rounding Item',
+            price='30.00',
+            is_sale=True,
+            sale_price='20.00',
+            category=self.category,
+            brand=self.brand,
+        )
+        product = Product.objects.with_pricing().get(pk=rounding.pk)
+
+        self.assertEqual(product.discount_percentage, Decimal('33.33'))
+
 
 class ProductDetailsViewTests(TestCase):
     def test_details_page_renders(self):
