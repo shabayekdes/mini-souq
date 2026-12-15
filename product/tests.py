@@ -96,6 +96,15 @@ class ProductORMTests(TestCase):
             brand=self.brand,
         )
 
+    def create_second_category_with_products(self):
+        shoes = Category.objects.create(
+            name='Shoes',
+            image='uploads/category/s.jpg',
+        )
+        make_product('Runner', price='30.00', category=shoes, brand=self.brand)
+        make_product('Boot', price='40.00', category=shoes, brand=self.brand)
+        return shoes
+
     def test_active_sale_discount_is_price_minus_sale_price(self):
         product = Product.objects.annotate(
             discount_amount=discount_expression()
@@ -173,6 +182,52 @@ class ProductORMTests(TestCase):
     def test_aggregate_product_count(self):
         result = Product.objects.aggregate(product_count=Count('id'))
         self.assertEqual(result, {'product_count': 3})
+
+    def test_annotate_average_price_per_category(self):
+        self.create_second_category_with_products()
+
+        averages = {
+            category.name: category.avg_price
+            for category in Category.objects.annotate(
+                avg_price=Avg('product__price'),
+                product_count=Count('product'),
+            )
+        }
+
+        self.assertEqual(
+            averages,
+            {
+                'Clothes': Decimal('27.50'),
+                'Shoes': Decimal('35.00'),
+            },
+        )
+
+    def test_annotate_product_count_per_category(self):
+        self.create_second_category_with_products()
+
+        counts = {
+            category.name: category.product_count
+            for category in Category.objects.annotate(
+                avg_price=Avg('product__price'),
+                product_count=Count('product'),
+            )
+        }
+
+        self.assertEqual(counts, {'Clothes': 3, 'Shoes': 2})
+
+    def test_empty_category_has_none_average_and_zero_count(self):
+        empty = Category.objects.create(
+            name='Empty',
+            image='uploads/category/e.jpg',
+        )
+
+        category = Category.objects.annotate(
+            avg_price=Avg('product__price'),
+            product_count=Count('product'),
+        ).get(pk=empty.pk)
+
+        self.assertIsNone(category.avg_price)
+        self.assertEqual(category.product_count, 0)
 
 
 class ProductDetailsViewTests(TestCase):
