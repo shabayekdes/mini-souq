@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.db.models import Case, DecimalField, F, Value, When
+from django.db.models import Avg, Case, Count, DecimalField, F, Max, Min, Sum, Value, When
 from django.test import TestCase
 from django.urls import reverse
 
@@ -148,6 +148,31 @@ class ProductORMTests(TestCase):
             [product.name for product in products],
             ['Deep Sale Shirt', 'Sale Shirt', 'Regular Shirt'],
         )
+
+    def test_aggregate_average_product_price(self):
+        result = Product.objects.aggregate(avg_price=Avg('price'))
+        self.assertEqual(result, {'avg_price': Decimal('27.50')})
+
+    def test_aggregate_max_and_min_product_price(self):
+        result = Product.objects.aggregate(
+            max_price=Max('price'),
+            min_price=Min('price'),
+        )
+        self.assertEqual(
+            result,
+            {
+                'max_price': Decimal('50.00'),
+                'min_price': Decimal('12.50'),
+            },
+        )
+
+    def test_aggregate_sum_product_price(self):
+        result = Product.objects.aggregate(total_price=Sum('price'))
+        self.assertEqual(result, {'total_price': Decimal('82.50')})
+
+    def test_aggregate_product_count(self):
+        result = Product.objects.aggregate(product_count=Count('id'))
+        self.assertEqual(result, {'product_count': 3})
 
 
 class ProductDetailsViewTests(TestCase):
